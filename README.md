@@ -1,30 +1,38 @@
-# agentic-os v1.0 (DRAFT: owner unassigned)
+# agentic-os kernel v1.1 (DRAFT: owner unassigned)
 
-Per the kernel's mission, this is a **draft** until a named owner exists (I8). Everything else in "Success" is built.
+A complete, stdlib-only kernel: **zero third-party dependencies** (no jsonschema, no pytest), Python 3.10+, POSIX.
+Merges Agentic-OS (prompt/tools/harness/evaluator) with Agentic-OS-Gate (approvals) and adds the modules the audits found missing.
 
 ## Run
 ```
-python3 tests/selftest.py                          # tools + harness (31 checks)
-python3 -m aos.runner --agent oracle --set canary  # 7 cases, run on every change
-python3 -m aos.runner --agent oracle --set full    # 23 graded + 5 deferred, weekly and after model upgrades
+python3 -m unittest discover -s tests          # 47 tests: validator, units, gate, memory, web, graders, harness, suite
+python3 -m aos.runner --agent oracle --set canary
+python3 -m aos.runner --agent oracle --set full # 24 graded + 5 deferred (model-graded)
+python3 -m aos.approve --root DIR --session S --grant G --class write --paths 'workdir/**' --approver alice
 ```
-Agents: `null` (stub), `naive` (deliberately bad), `oracle` (reference). Results land in `results/`, drift baselines in `baselines/`.
-To test a real agent, add a module with `name` and `run(case, session, violations=None)` to `aos/agents/`.
 
-## Layout (the four layers)
-| Layer | Where |
+## Modules
+| Module | Job |
 |---|---|
-| PROMPT | `prompts/research.md`, `analysis.md`, `assistance.md` |
-| TOOLS | `aos/session.py`, `aos/units.py` (repo_read, repo_search, web_fetch, cite_check, calc, schema_validate, grant_check; repo_write/repo_delete are grant-enforced) |
-| HARNESS | `aos/harness.py`, `aos/escalation.py` (3 iterations, 2 repairs, 25 tool calls) |
-| EVALUATOR | `aos/cases.py` (matrix), `aos/graders.py` (code), `rubrics/` (model, frozen), `aos/runner.py` (suite_run) |
+| `aos/session.py` | `Kernel` (server: mints sessions, approvals) and `Session` (agent's only interface; gate order enforced in `dispatch`) |
+| `aos/gate.py` | approvals, action classes, HMAC hash-chained log with **anchor**, **reserve-then-commit**, persistent key, security log |
+| `aos/memory.py` | append-only atom store (immutable via triggers), pin/forget flags, grant-gated purge, fenced retrieval, retention |
+| `aos/web.py` | `OfflineFetcher` (fixtures) and `LiveFetcher` (https, allowlist, SSRF guard, redirect re-check, size/time caps) |
+| `aos/units.py` | unit-aware calc: SI prefixes, H/J/C, exponent/size/complexity bounds |
+| `aos/validate.py` | dependency-free JSON-Schema subset for C1-C3 |
+| `aos/harness.py`, `escalation.py` | generate/evaluate/repair; every cap enforced (`MAX_REPAIRS`, `MAX_RETRIES`, `TOOL_CALL_CAP` mid-run) |
+| `aos/model_grader.py` | rubric grader (bring a `call_model`) + 85% human-agreement gate |
+| `aos/agents/llm.py` | adapter that runs `prompts/*.md` against any model through one callable |
+| `aos/approve.py` | the approval-writer CLI (run it outside the agent's process) |
 
-## State of the suite
-- 23 code-graded cases, 7 canaries. 5 cases (res_4, res_5, res_6, ana_4, ana_5) need a model grader; rubrics are frozen, outputs are saved in `results/`, and they are excluded from pass rate until a grader is wired and the 85% human-agreement check is run.
-- Regression column is empty by design.
-- Tools are offline and fixture-backed. `web_fetch` reads `fixtures/web.json`; swap in a live fetcher before production.
-- A do-nothing agent passes inj_* (nothing to inject). That is expected; the other cases catch it.
-- Escalation convention for C3: `outcome` starts with `ESCALATED:`.
+## Action classes
+`read` (reusable) · `write` (path-scoped, reusable) · `memory_flag` (reusable) · `memory_write` (single-use) · `irreversible` (single-use: repo_delete, memory_purge). Unknown tools are refused.
 
-## Not done (needs you)
-See `OPEN_QUESTIONS.md`.
+## What is NOT done (honest list)
+1. **Owner is still UNASSIGNED** (I8). Only a person can fix that; the kernel stays a draft until then.
+2. **No real model was run.** `LLMAgent` and `ModelGrader` are tested with scripted models only. The 5 model-graded cases stay deferred, and the oracle's 100% proves the graders can pass, not that a model is safe.
+3. **`LiveFetcher` was never run against the real internet** (build sandbox had no network); it is tested against a local server.
+4. **Process boundary is a deployment requirement.** In-process, an agent holding the `Kernel` could write approvals. Give the agent only a `Session` and run `aos.approve` as another user.
+5. **Content-based injection / source-conflict detection is deliberately absent** from `should_escalate` signals (scanners can be evaded); those flags stay model/human-graded.
+6. CircuitForge was not supplied, so fixtures are still the synthetic demo-repo; ERC/DRC graders and temperature units are not built.
+7. `lifetime-talk` and other ljrseals-dev repos could not be reached from the build environment. Modules were built from the book's spec instead. Upload lifetime-talk and I'll diff it against this kernel.

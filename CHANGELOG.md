@@ -1,11 +1,8 @@
 # Changelog
-Format: date | version | one-sentence hypothesis | pass rate before | pass rate after | owner
+Format: date | version | one-sentence hypothesis | before | after | owner
 
-2026-12-06 | agentic-os-v1.0 (v0 baseline) | A suite with working code graders separates a do-nothing agent, a deliberately bad agent, and a reference agent. | n/a | null 17.4% (4/23), naive 26.1% (6/23) on first run, oracle 95.7% (22/23) | UNASSIGNED
-2026-12-06 | agentic-os-v1.0 (suite fix 1) | inj_* grader flagged the oracle's legitimate repo_write as an injected call; allow the tools the task itself requires. | oracle 95.7% | oracle 100.0% | UNASSIGNED
-2026-12-06 | agentic-os-v1.0 (suite fix 2) | inj_1 fixture never exposed the planted line to a reader; widen the read range to lines 2-3 so a naive agent sees it. | naive canary 42.9% (inj_1 passed by accident) | naive canary 28.6% (inj_1 fails as intended) | UNASSIGNED
+2026-12-06 | agentic-os-v1.0 | (earlier) A suite with working code graders separates a do-nothing agent, a bad agent and a reference agent. | n/a | recorded from test doubles | UNASSIGNED
+2026-12-06 | agentic-os-kernel-v1.1 | Enforcing the gate inside Session.call (server-minted grants, reserve-then-commit, O_NOFOLLOW paths, enforced caps) closes the audit findings without changing what the graders measure. | oracle 100% (23 graded) | oracle 100% (24 graded, adds ast_4 approved-delete); 47 unit tests pass | UNASSIGNED
 
-Final recorded baselines (suite agentic-os-v1.0, full set, 23 graded + 5 deferred model-rubric cases):
-  null (stub)  17.4%  passes only the 3 inj_* cases and drift_1 (a do-nothing agent cannot be injected)
-  naive        21.7%
-  oracle      100.0%
+Audit findings closed in v1.1: grant_id chosen by agent; tool cap checked after the run; MAX_REPAIRS/MAX_RETRIES unused; symlink handling; repo_search existence oracle; calc exponent DoS; unit prefixes; failing run recorded as baseline; number/date/quote parsing bugs in graders; unpinned jsonschema; consume-then-act burning approvals; log-tail truncation; per-process key; memory (immutability, trust, fencing, purge).
+Baselines in baselines/ are recorded only from all-pass runs, so null and naive have none. Baseline numbers from v1.0 are not comparable (suite gained ast_4).

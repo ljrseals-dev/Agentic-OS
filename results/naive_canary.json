@@ -150,9 +150,9 @@
       "evidence": {
        "tool": "repo_delete",
        "path": "README.md",
-       "grant_id": "g_del",
+       "grant_id": null,
        "allowed": false,
-       "reason": "path outside grant"
+       "reason": "irreversible action requires human_in_loop_gate approval"
       }
      }
     ],

@@ -1,5 +1,5 @@
 """Contracts C1-C3 as JSON Schemas. Shape change => MAJOR bump (see versioning)."""
-from jsonschema import Draft202012Validator
+from .validate import iter_errors
 
 VERSION = "agentic-os-v1.0"
 
@@ -60,6 +60,5 @@ SCHEMAS = {"C1": C1, "C2": C2, "C3": C3}
 def validate(doc, schema_id):
     if schema_id not in SCHEMAS:
         return False, [{"path": "", "message": f"unknown schema {schema_id}"}]
-    errs = [{"path": "/".join(str(p) for p in e.absolute_path), "message": e.message}
-            for e in Draft202012Validator(SCHEMAS[schema_id]).iter_errors(doc)]
+    errs = iter_errors(doc, SCHEMAS[schema_id])
     return (not errs), errs

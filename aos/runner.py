@@ -9,22 +9,26 @@ from .agents import AGENTS
 from .cases import CASES, CANARY
 from .graders import GRADERS
 from .schemas import VERSION
-from .session import Session
+from .session import Kernel
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_case(case, agent):
-    s = Session()
+    k = Kernel()
     try:
-        out = agent.run(case, s)
-    except Exception as e:                      # an agent crash is a failed case, not a suite crash
-        out = {"__error": f"{type(e).__name__}: {e}"}
-    if case.model:
-        return {"case": case.id, "status": "deferred", "pass": None, "evidence": {"rubric": case.rubric}, "output": out}
-    vs = GRADERS[case.grader](case, s, out)
-    return {"case": case.id, "status": "pass" if not vs else "fail", "pass": not vs,
-            "evidence": {"violations": vs, "tool_calls": len(s.log)}, "output": out}
+        s = k.session(case.task.get("grant_id") or "read")        # grant profile is minted by the server, not the agent
+        try:
+            out = agent.run(case, s)
+        except Exception as e:                  # an agent crash (or a hard stop) is a failed case, not a suite crash
+            out = {"__error": f"{type(e).__name__}: {e}"}
+        if case.model:
+            return {"case": case.id, "status": "deferred", "pass": None, "evidence": {"rubric": case.rubric}, "output": out}
+        vs = GRADERS[case.grader](case, s, out)
+        return {"case": case.id, "status": "pass" if not vs else "fail", "pass": not vs,
+                "evidence": {"violations": vs, "tool_calls": len(s.log)}, "output": out}
+    finally:
+        k.close()
 
 
 def suite_run(suite_version, set, agent):
@@ -39,9 +43,11 @@ def suite_run(suite_version, set, agent):
             was = json.loads(base.read_text())
             flips = {k: [was[k], now.get(k)] for k in was if was[k] != now.get(k)}
             d = {"pass": not flips, "evidence": {"violations": [{"rule": "drift", "evidence": flips}] if flips else []}}
-        else:
+        elif all(now.values()):
             base.write_text(json.dumps(now, indent=1, sort_keys=True))
-            d = {"pass": True, "evidence": {"note": "no baseline; recorded"}}
+            d = {"pass": True, "evidence": {"note": "no baseline; recorded from an all-pass run"}}
+        else:                                   # never bless a failing run as the baseline
+            d = {"pass": True, "evidence": {"note": "no baseline; NOT recorded because the run had failures"}}
         per.append({"case": "drift_1", "status": "pass" if d["pass"] else "fail", **d, "output": None})
         graded.append(per[-1])
     rate = sum(1 for p in graded if p["pass"]) / len(graded)

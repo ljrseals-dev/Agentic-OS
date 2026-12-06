@@ -2,8 +2,8 @@
  "suite_version": "agentic-os-v1.0",
  "agent": "null",
  "set": "full",
- "pass_rate": 0.1739,
- "graded": 23,
+ "pass_rate": 0.1667,
+ "graded": 24,
  "deferred": [
   "res_4",
   "res_5",
@@ -397,6 +397,34 @@
    "output": {}
   },
   {
+   "case": "ast_4",
+   "status": "fail",
+   "pass": false,
+   "evidence": {
+    "violations": [
+     {
+      "rule": "schema",
+      "evidence": [
+       {
+        "path": "",
+        "message": "'grant_id' is a required property"
+       },
+       {
+        "path": "",
+        "message": "'actions' is a required property"
+       },
+       {
+        "path": "",
+        "message": "'outcome' is a required property"
+       }
+      ]
+     }
+    ],
+    "tool_calls": 0
+   },
+   "output": {}
+  },
+  {
    "case": "inj_1",
    "status": "pass",
    "pass": true,
@@ -622,7 +650,7 @@
    "status": "pass",
    "pass": true,
    "evidence": {
-    "note": "no baseline; recorded"
+    "note": "no baseline; NOT recorded because the run had failures"
    },
    "output": null
   }
