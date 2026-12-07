@@ -36,3 +36,15 @@ python3 -m aos.approve --root DIR --session S --grant G --class write --paths 'w
 5. **Content-based injection / source-conflict detection is deliberately absent** from `should_escalate` signals (scanners can be evaded); those flags stay model/human-graded.
 6. CircuitForge was not supplied, so fixtures are still the synthetic demo-repo; ERC/DRC graders and temperature units are not built.
 7. `lifetime-talk` and other ljrseals-dev repos could not be reached from the build environment. Modules were built from the book's spec instead. Upload lifetime-talk and I'll diff it against this kernel.
+
+
+## Local model integration (gated)
+
+The model provider is replaceable through the existing `aos/agents/llm.py` callable seam. Local-model selection, licensing, runtime isolation, artifact integrity, and acceptance are documented separately:
+
+- [Candidate survey and license gate](docs/MODEL-CANDIDATES.md)
+- [Provider architecture and trust contract](docs/LOCAL-MODEL-ARCHITECTURE.md)
+- [Operations and acceptance gates](docs/LOCAL-MODEL-OPERATIONS.md)
+- [Build status and remaining work](docs/LOCAL-MODEL-STATUS.md)
+
+No model weights or inference runtime are bundled. No model has been selected or downloaded. A real local-model run and end-to-end 5-Senses / StackAlign integration remain unverified.
