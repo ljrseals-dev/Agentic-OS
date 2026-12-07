@@ -48,3 +48,11 @@ The model provider is replaceable through the existing `aos/agents/llm.py` calla
 - [Build status and remaining work](docs/LOCAL-MODEL-STATUS.md)
 
 No model weights or inference runtime are bundled. No model has been selected or downloaded. A real local-model run and end-to-end 5-Senses / StackAlign integration remain unverified.
+
+
+## Secret and model-artifact protection
+
+- [Security artifact audit and remaining operator actions](docs/SECURITY-ARTIFACT-AUDIT.md)
+- Root `.gitignore` excludes common model weights, caches, datasets, credentials, and local runtime state.
+- GitHub Actions runs a pinned Gitleaks scan against pull requests, pushes to `main`, and the full Git history on a daily schedule.
+- Ignore rules do not untrack existing files and do not erase secrets from Git history. Rotate any real exposed credential immediately.
